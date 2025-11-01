@@ -1,0 +1,184 @@
+"use client";
+
+import { useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+	Check,
+	MoreHorizontal,
+	Edit,
+	Trash2,
+	Calendar,
+	MoreVertical,
+} from "lucide-react";
+import { useHabits, type Habit } from "@/contexts/habits-context";
+import { EditHabitDialog } from "@/components/edit-habit-dialog";
+import { cn } from "@/lib/utils";
+
+interface HabitCardProps {
+	habit: any;
+}
+
+export function HabitCard({ habit }: HabitCardProps) {
+	const { toggleHabitCompletion, deleteHabit, getHabitProgress } = useHabits();
+	const [menuOpen, setMenuOpen] = useState(false);
+	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+	const [showEditDialog, setShowEditDialog] = useState(false);
+
+	const progress = getHabitProgress(habit.id);
+
+	const handleToggleCompletion = () => {
+		toggleHabitCompletion(habit.id);
+	};
+
+	const handleDelete = async (id: string) => {
+		try {
+			await deleteHabit(id);
+		} catch (err) {
+			console.error("Failed to delete habit:", err);
+		}
+	};
+	return (
+		<>
+			<Card className="transition-all hover:shadow-md">
+				<CardContent className="p-6">
+					<div className="flex items-start justify-between mb-4">
+						<div className="flex items-start gap-3 flex-1">
+							<Button
+								variant="ghost"
+								size="sm"
+								className={cn(
+									"h-8 w-8 rounded-full p-0 border-2 transition-all",
+									habit.completedToday
+										? "bg-primary border-primary text-primary-foreground hover:bg-primary/90"
+										: "border-muted-foreground hover:border-primary"
+								)}
+								onClick={handleToggleCompletion}
+							>
+								{habit.completedToday && <Check className="h-4 w-4" />}
+							</Button>
+
+							<div className="flex-1 min-w-0">
+								<div className="flex items-center gap-2 mb-1">
+									<h3 className="font-medium text-foreground truncate">
+										{habit.name}
+									</h3>
+									<Badge variant="secondary" className="text-xs shrink-0">
+										{habit.category}
+									</Badge>
+								</div>
+								{habit.description && (
+									<p className="text-sm text-muted-foreground line-clamp-2 mb-2">
+										{habit.description}
+									</p>
+								)}
+								<div className="flex items-center gap-4 text-xs text-muted-foreground">
+									<div className="flex items-center gap-1">
+										<Calendar className="h-3 w-3" />
+										<span className="capitalize">{habit.frequency}</span>
+									</div>
+									<div>
+										<span className="font-medium text-primary">
+											{habit.streak}
+										</span>{" "}
+										day streak
+									</div>
+									<div>
+										Best:{" "}
+										<span className="font-medium">{habit.longestStreak}</span>
+									</div>
+								</div>
+							</div>
+						</div>
+
+						<DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+							<DropdownMenuTrigger asChild>
+								<Button variant="ghost" size="icon">
+									<MoreVertical className="h-4 w-4" />
+								</Button>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="end">
+								<DropdownMenuItem
+									onClick={() => {
+										setMenuOpen(false);
+										setShowEditDialog(true);
+									}}
+								>
+									Edit habit
+								</DropdownMenuItem>
+								<DropdownMenuSeparator />
+								<DropdownMenuItem
+									className="text-destructive focus:text-destructive focus:bg-destructive/10"
+									onClick={() => {
+										setMenuOpen(false);
+										setShowDeleteDialog(true);
+									}}
+								>
+									Delete habit
+								</DropdownMenuItem>
+							</DropdownMenuContent>
+						</DropdownMenu>
+					</div>
+
+					<div className="space-y-2">
+						<div className="flex justify-between text-sm">
+							<span className="text-muted-foreground">Monthly Progress</span>
+							<span className="text-foreground font-medium">{progress}%</span>
+						</div>
+						<Progress value={progress} className="h-2" />
+					</div>
+				</CardContent>
+			</Card>
+			{/* Edit Habit Dialog */}
+			<EditHabitDialog
+				open={showEditDialog}
+				onOpenChange={setShowEditDialog}
+				habit={habit}
+			/>
+			{/* Delete Confirmation */}
+			<AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+				<AlertDialogContent>
+					<AlertDialogHeader>
+						<AlertDialogTitle>Delete Habit</AlertDialogTitle>
+						<AlertDialogDescription>
+							Are you sure you want to delete "{habit.name}"? This action cannot
+							be undone and you will lose all progress data for this habit.
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+					<AlertDialogFooter>
+						<AlertDialogCancel>Cancel</AlertDialogCancel>
+
+						<Button
+							variant="destructive"
+							onClick={async () => {
+								await handleDelete(habit.id);
+								setShowDeleteDialog(false);
+							}}
+						>
+							Delete
+						</Button>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
+		</>
+	);
+}
